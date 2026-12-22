@@ -1,0 +1,26 @@
+invoice_id,line_id,invoice_date,customer,sku,units,billed_price,discount,actual_cost
+INV-1001,1,2026-09-02,Northstar Labs,HA-01,100,10.30,0.00,6.20
+INV-1002,1,2026-09-03,Lakeview Formulations,HA-01,250,10.40,0.15,6.15
+INV-1002,2,2026-09-03,Lakeview Formulations,EM-05,200,7.35,0.00,4.92
+INV-1003,1,2026-09-08,Prairie Nutrition,FB-02,450,5.80,0.10,3.20
+INV-1003,2,2026-09-08,Prairie Nutrition,ST-10,100,13.65,0.25,8.50
+INV-1004,1,2026-09-14,Summit Ingredients,FB-02,300,5.80,0.05,3.40
+INV-1004,2,2026-09-14,Summit Ingredients,ST-10,120,13.00,0.00,8.55
+INV-1005,1,2026-09-19,Northstar Labs,EM-05,400,7.80,0.10,4.95
+INV-1006,1,2026-10-01,Summit Ingredients,FB-02,300,5.85,0.00,3.15
+INV-1006,2,2026-10-01,Summit Ingredients,ST-10,150,12.50,0.00,8.50
+INV-1007,1,2026-10-04,Northstar Labs,HA-01,180,10.60,0.05,6.05
+INV-1008,1,2026-10-07,Prairie Nutrition,FB-02,600,5.80,0.00,3.25
+INV-1009,1,2026-10-14,Lakeview Formulations,EM-05,350,7.35,0.05,4.80
+INV-1009,2,2026-10-14,Lakeview Formulations,HA-01,230,10.35,0.15,6.45
+INV-1010,1,2026-10-19,Prairie Nutrition,ST-10,130,13.65,0.25,8.85
+INV-1011,1,2026-10-20,Northstar Labs,EM-05,350,7.85,0.10,4.90
+INV-1012,1,2026-11-02,Northstar Labs,HA-01,200,10.60,0.00,6.35
+INV-1013,1,2026-11-05,Prairie Nutrition,FB-02,500,5.80,0.05,3.35
+INV-1014,1,2026-11-08,Summit Ingredients,ST-10,140,12.95,0.10,8.60
+INV-1015,1,2026-11-12,Lakeview Formulations,EM-05,275,7.35,0.00,4.95
+INV-1016,1,2026-11-16,Northstar Labs,HA-01,220,11.00,0.00,6.45
+INV-1017,1,2026-11-24,Lakeview Formulations,HA-01,220,10.40,0.20,6.20
+INV-1018,1,2026-11-25,Summit Ingredients,FB-02,375,5.90,0.00,3.20
+INV-1019,1,2026-11-28,Prairie Nutrition,ST-10,140,13.65,0.50,8.60
+INV-1020,1,2026-11-30,Northstar Labs,NEW-99,55,6.20,0.00,4.00

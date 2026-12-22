@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Increase Realization Tracker</title>
+<style>
+:root { color-scheme: light; --ink: #172838; --muted: #526779; --border: #d6e0e5; --accent: #08746b; --paper: #f2f6f5; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1160px; margin: auto; padding: 44px 24px 56px; }
+header { display: flex; align-items: end; gap: 24px; justify-content: space-between; flex-wrap: wrap; }
+h1 { font-size: clamp(1.85rem, 4vw, 3rem); letter-spacing: -.055em; margin: 0; line-height: 1.08; }
+h2 { font-size: 1.15rem; margin: 0 0 4px; }
+p { margin: 6px 0 0; color: var(--muted); }
+header p { max-width: 650px; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; }
+label { display: grid; gap: 4px; font-size: .85rem; font-weight: 650; }
+select { color: var(--ink); min-width: 140px; padding: 8px; border: 1px solid #9aadb7; border-radius: 5px; background: white; font: inherit; }
+:focus-visible { outline: 3px solid #08746b; outline-offset: 4px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(178px,1fr)); gap: 12px; margin: 24px 0 18px; }
+article, section { background: white; border: 1px solid var(--border); border-radius: 9px; padding: 16px; }
+.metric { display: block; font-size: 1.7rem; color: var(--accent); letter-spacing: -.04em; }
+.group { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.impact { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: center; margin-top: 16px; }
+.track { height: 9px; border-radius: 8px; background: #e4efed; }
+.bar { height: 100%; border-radius: inherit; background: var(--accent); }
+.negative { background: #a34227; }
+.table-panel { margin-top: 14px; }
+.scroll { overflow: auto; margin-top: 13px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+td { font-size: .9rem; }
+td:nth-child(4), td:nth-child(5), td:nth-child(6) { white-space: nowrap; }
+small { display: block; color: var(--muted); margin-top: 8px; }
+footer { margin-top: 18px; }
+@media (max-width: 700px) { main { padding: 28px 16px; } .group { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>Price Increase Realization Tracker</h1><p>Compare approved prices with billed prices, then trace the biggest margin variances to the invoice lines behind them.</p></div>
+<div class="filters"><label>Invoice month<select id="month"><option value="">All months</option></select></label><label>Customer<select id="customer"><option value="">All customers</option></select></label></div>
+</header>
+<div id="metrics" class="cards" aria-live="polite"></div>
+<div class="group">
+<section><h2>Gross margin vs. plan</h2><p>Actual invoice volume held constant.</p><div id="bridge"></div></section>
+<section><h2>Price shortfall by customer</h2><p>Unrecovered dollars on below-target invoice lines.</p><div id="customers"></div></section>
+</div>
+<section class="table-panel">
+<h2>Invoice exceptions</h2><p>Review low billed prices, excess discounts, supplier cost increases, and missing prices.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Invoice / line</th><th>Customer</th><th>SKU</th><th>Approved net</th><th>Billed net</th><th>Shortfall</th><th>Reason</th></tr></thead><tbody id="exceptions"></tbody></table></div>
+</section>
+<footer><small>Synthetic distributor invoices. Missing-price lines are excluded from comparisons against plan. Source rows and calculations are in <a href="invoice_audit.csv">invoice_audit.csv</a>.</small></footer>
+</main>
+<script id="invoice-data" type="application/json">__INVOICE_DATA__</script>
+<script>
+const rows = JSON.parse(document.querySelector("#invoice-data").textContent);
+const money = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+const usd = cents => cents == null ? "—" : money.format(cents / 100);
+const sum = (items, key) => items.reduce((total, item) => total + (item[key] ?? 0), 0);
+const selectMonth = document.querySelector("#month");
+const selectCustomer = document.querySelector("#customer");
+for (const [key, select] of [["month", selectMonth], ["customer", selectCustomer]]) {
+  const values = [...new Set(rows.map(row => row[key]))].sort();
+  for (const value of values) select.add(new Option(value, value));
+  select.addEventListener("change", update);
+}
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function drawBars(container, values) {
+  container.replaceChildren();
+  const limit = Math.max(1, ...values.map(([, amount]) => Math.abs(amount)));
+  for (const [label, amount] of values) {
+    const row = element("div", null, "impact");
+    const track = element("div", null, "track");
+    track.setAttribute("aria-hidden", "true");
+    const bar = element("div", null, amount < 0 ? "bar negative" : "bar");
+    bar.style.width = Math.abs(amount) / limit * 100 + "%";
+    track.append(bar);
+    row.append(element("span", label), track, element("strong", usd(amount)));
+    container.append(row);
+  }
+  if (values.length === 0) container.append(element("p", "No price shortfalls in this selection."));
+}
+function update() {
+  const filtered = rows.filter(row => (!selectMonth.value || row.month === selectMonth.value)
+    && (!selectCustomer.value || row.customer === selectCustomer.value));
+  const matched = filtered.filter(row => row.effective_on);
+  const increases = matched.filter(row => row.planned_lift_cents > 0);
+  const lift = sum(increases, "planned_lift_cents");
+  const pct = lift > 0 ? (sum(increases, "realized_lift_cents") / lift * 100).toFixed(1) + "%" : "—";
+  const kpis = [["Price realization", pct], ["Planned price lift", usd(lift)],
+    ["Price shortfall", usd(sum(matched, "price_shortfall_cents"))],
+    ["Margin vs. plan", usd(sum(matched, "margin_variance_cents"))],
+    ["Price schedules missing", String(filtered.length - matched.length)]];
+  const metrics = document.querySelector("#metrics");
+  metrics.replaceChildren(...kpis.map(([label, value]) => {
+    const card = element("article", null);
+    card.append(element("span", label), element("strong", value, "metric"));
+    return card;
+  }));
+  drawBars(document.querySelector("#bridge"), [
+    ["Billed price", sum(matched, "billed_price_impact_cents")],
+    ["Discounts", sum(matched, "discount_impact_cents")],
+    ["Supplier cost", sum(matched, "supplier_cost_impact_cents")],
+    ["Total variance", sum(matched, "margin_variance_cents")],
+  ]);
+  const customerShortfalls = new Map();
+  for (const line of matched) {
+    if (line.price_shortfall_cents > 0) {
+      customerShortfalls.set(line.customer,
+        (customerShortfalls.get(line.customer) ?? 0) + line.price_shortfall_cents);
+    }
+  }
+  drawBars(document.querySelector("#customers"), [...customerShortfalls.entries()].sort((a, b) => b[1] - a[1]));
+  const exceptions = document.querySelector("#exceptions");
+  exceptions.replaceChildren();
+  const flagged = filtered.filter(row => row.exception).sort((a, b) =>
+    (b.price_shortfall_cents ?? 0) - (a.price_shortfall_cents ?? 0));
+  for (const line of flagged) {
+    const row = element("tr", null);
+    for (const value of [line.invoice_id + " / " + line.line_id, line.customer, line.sku,
+      usd(line.approved_net_price_cents), usd(line.net_price_cents), usd(line.price_shortfall_cents), line.exception]) {
+      row.append(element("td", value));
+    }
+    exceptions.append(row);
+  }
+  if (flagged.length === 0) {
+    const row = element("tr", null);
+    const message = element("td", "No exceptions in this selection.");
+    message.colSpan = 7;
+    row.append(message);
+    exceptions.append(row);
+  }
+}
+update();
+</script>
+</body>
+</html>
